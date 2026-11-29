@@ -1,86 +1,101 @@
 # Cosmos Arcade
 
-Browser-based PvP arcade games with ATOM bets on Cosmos Hub. No installs, no downloads. Open the browser, connect Keplr, and play.
+Browser PvP arcade games with ATOM wagers on Cosmos Hub, settled by a CosmWasm escrow contract.
 
-Think flash games from the early internet, except the stakes are real.
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
+![React](https://img.shields.io/badge/React-20232A?logo=react&logoColor=61DAFB)
+![Vite](https://img.shields.io/badge/Vite-646CFF?logo=vite&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-06B6D4?logo=tailwindcss&logoColor=white)
+![Three.js](https://img.shields.io/badge/Three.js-000000?logo=threedotjs&logoColor=white)
+![Node.js](https://img.shields.io/badge/Node.js-339933?logo=nodedotjs&logoColor=white)
+![Express](https://img.shields.io/badge/Express-000000?logo=express&logoColor=white)
+![Redis](https://img.shields.io/badge/Redis-DC382D?logo=redis&logoColor=white)
+![Rust](https://img.shields.io/badge/Rust-000000?logo=rust&logoColor=white)
+![CosmWasm](https://img.shields.io/badge/CosmWasm-2E3148)
+![CosmJS](https://img.shields.io/badge/CosmJS-2E3148)
+![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)
 
-## What it is
+Pick a game, put up some ATOM, and play a friend or a stranger for the pot. Funds are locked in an escrow contract on-chain, and the contract pays the winner when the match ends. Casual mode is free.
 
-Cosmos Arcade is a lightweight gaming platform where you pick a game, put up some ATOM, and play a friend (or a stranger) for the pot. Funds are locked in a CosmWasm escrow contract on-chain. The winner is determined in the game and the contract pays out immediately after.
+## Features
 
-Casual mode is free. Competitive mode locks tokens. That's the whole idea.
+- **Pac-Man PvP:** two players, one maze, most dots in 90 seconds wins.
+- **Void Arena:** 3D arena shooter in the browser (Three.js). First to 5 kills wins.
+- **Keplr wallet:** connect, wager and get paid out without leaving the page.
+- **On-chain escrow:** a CosmWasm contract holds both stakes and pays out the winner, minus fees.
+- **Real-time matchmaking:** invite links or public matches, relayed over WebSockets.
+- **Pluggable games:** add one entry to the game registry and matchmaking, escrow and settlement pick it up.
 
-## Games
+| Pac-Man PvP | Void Arena |
+|---|---|
+| ![Pac-Man PvP](docs/screenshots/pacgh.png) | ![Void Arena](docs/screenshots/voidgh.png) |
 
-### Pac-Man PvP
-Two players, same maze. Most dots eaten in 90 seconds wins.
-
-![Pac-Man PvP](docs/screenshots/pacgh.png)
-
-### Void Arena
-3D arena shooter in the browser. First to 5 kills wins. WASD + mouse aim.
-
-![Void Arena](docs/screenshots/voidgh.png)
-
-### Retro FPS *(coming soon)*
-Classic raycasting deathmatch. First to 10 frags.
-
-### On the roadmap
-- Snake Duel
-- Tetris PvP
-- Platform Racing
-- Chess
-
-Same idea every time: two players, a wager, one winner.
-
-## How it works
-
-1. Connect Keplr
-2. Pick a game
-3. Choose casual (free) or competitive (lock ATOM)
-4. Share the invite link or wait for a public match
-5. Both players ready up, countdown, game starts
-6. Winner reported on-chain, payout
-
-Everything runs in the browser. The server handles matchmaking and relays game state between players in real time. No game logic runs server-side.
-
-## Stack
+## Tech stack
 
 | Layer | Tech |
 |---|---|
-| Frontend | Vite + React + TypeScript + Tailwind |
-| Games | Canvas / Three.js (no game engine) |
-| Server | Node.js + WebSockets + Redis |
-| Chain | Cosmos Hub - CosmWasm escrow contract |
+| Frontend | React, TypeScript, Vite, Tailwind CSS, Zustand |
+| Games | Canvas and Three.js, no game engine |
+| Server | Node.js, Express, ws, ioredis |
+| Chain | Cosmos Hub, CosmWasm escrow contract in Rust, CosmJS |
 | Wallet | Keplr |
 
-## Running locally
+## Getting started
+
+Requirements: Node.js 20+, Redis, the Keplr browser extension.
 
 ```bash
-# Prerequisites: Node 20+, Redis, Keplr extension
+git clone https://github.com/tonyler/cosmos-arcade.git
+cd cosmos-arcade
+cp .env.example .env
 
-# Frontend
+# frontend
 cd frontend && npm install && npm run dev
 
-# Server
+# server (in a second terminal)
 cd server && npm install && npm run dev
 ```
 
-Or with Docker:
+Or run everything with Docker:
 
 ```bash
 cp .env.example .env
 docker-compose up
 ```
 
+## Configuration
+
+Set these in `.env` (see `.env.example`):
+
+| Variable | Used by |
+|---|---|
+| `VITE_CHAIN_ID`, `VITE_RPC_URL`, `VITE_WS_URL`, `VITE_ESCROW_ADDRESS` | Frontend |
+| `PORT`, `REDIS_HOST`, `REDIS_PORT` | Server |
+| `RPC_URL`, `SERVER_MNEMONIC` | Server wallet that reports results to the contract |
+
+## How a match works
+
+1. Connect Keplr and pick a game.
+2. Choose casual (free) or competitive (locks ATOM in escrow).
+3. Share the invite link or wait for a public match.
+4. Both players ready up, the countdown runs, the game starts.
+5. The server reports the winner on-chain and the contract pays out.
+
+The server handles matchmaking and relays game state. Game logic runs in the browser.
+
 ## Adding a game
 
-Drop a new entry in `frontend/src/lib/games.ts` with a slug, title, description, thumbnail, and a lazy-loaded component. The matchmaking, escrow, and settlement system picks it up automatically.
+Add an entry to `frontend/src/lib/games.ts` with a slug, title, description, thumbnail and a lazy-loaded component. The full spec is in [`docs/plug_game.md`](docs/plug_game.md).
 
-See `docs/plug_game.md` for the full spec.
+## Project structure
 
-## Why
+```
+frontend/    React app and the games
+server/      matchmaking, WebSocket relay, chain reporting
+contracts/   CosmWasm escrow contract (Rust)
+docs/        architecture, contract flow, game integration
+```
 
-Crypto needs more things people actually want to use. Arcade games are simple, fast, and social. ATOM betting makes every match mean something. No governance, no yield farming, no liquidity pools. Just two people playing a game for money, settled in seconds on-chain.
+## License
 
-Built for the Cosmos Hub hackathon.
+No license file yet. All rights reserved by the author.
